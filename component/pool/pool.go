@@ -90,6 +90,20 @@ func (p *pool[T]) Put(item T) {
 	}
 }
 
+// Clear evicts every idle element without blocking.
+func (p *pool[T]) Clear() {
+	for {
+		select {
+		case item := <-p.ch:
+			if p.evict != nil {
+				p.evict(item.elm)
+			}
+		default:
+			return
+		}
+	}
+}
+
 func recycle[T any](p *Pool[T]) {
 	for item := range p.pool.ch {
 		if p.pool.evict != nil {

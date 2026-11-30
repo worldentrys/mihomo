@@ -168,6 +168,21 @@ func (c *Client) Close() error {
 	return nil
 }
 
+// ResetSessions closes every session, idle or in use, and keeps the client usable.
+// A closed session leaves the idle pool through its dieHook.
+func (c *Client) ResetSessions() {
+	c.sessionsLock.Lock()
+	sessionToClose := make([]*Session, 0, len(c.sessions))
+	for _, session := range c.sessions {
+		sessionToClose = append(sessionToClose, session)
+	}
+	c.sessionsLock.Unlock()
+
+	for _, session := range sessionToClose {
+		session.Close()
+	}
+}
+
 func (c *Client) idleCleanup() {
 	c.idleCleanupExpTime(time.Now().Add(-c.idleSessionTimeout))
 }

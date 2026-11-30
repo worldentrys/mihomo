@@ -98,6 +98,11 @@ func (c *Client) createOutboundTLSConnection(ctx context.Context) (net.Conn, err
 	return tlsConn, nil
 }
 
+// ResetConnection closes every session. The client stays usable.
+func (h *Client) ResetConnection() {
+	h.sessionClient.ResetSessions()
+}
+
 func (h *Client) Close() error {
 	return h.sessionClient.Close()
 }

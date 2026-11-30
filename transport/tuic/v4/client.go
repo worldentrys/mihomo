@@ -250,6 +250,11 @@ func (t *clientImpl) forceClose(quicConn *quic.Conn, err error) {
 	})
 }
 
+// ResetConnection closes the current QUIC connection. The next dial opens a new one.
+func (t *clientImpl) ResetConnection() {
+	t.forceClose(nil, types.NetworkChanged)
+}
+
 func (t *clientImpl) Close() {
 	t.closed.Store(true)
 	if t.openStreams.Load() == 0 {

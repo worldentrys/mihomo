@@ -276,6 +276,16 @@ func (c *Client) DialUDP(dialer utils.PacketDialer) (UDPConn, error) {
 	return pktConn, nil
 }
 
+// ResetConnection closes the current QUIC session. The next dial reconnects.
+func (c *Client) ResetConnection() {
+	c.reconnectMutex.Lock()
+	defer c.reconnectMutex.Unlock()
+	if c.quicSession != nil {
+		_ = c.quicSession.CloseWithError(closeErrorCodeGeneric, "network changed")
+		c.quicSession = nil
+	}
+}
+
 func (c *Client) Close() error {
 	c.reconnectMutex.Lock()
 	defer c.reconnectMutex.Unlock()

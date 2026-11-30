@@ -331,6 +331,16 @@ func (c *PoolClient) ListenICMP(ctx context.Context) (*IcmpConn, error) {
 	return transport.ListenICMP(ctx)
 }
 
+// ResetConnection closes the connections of every pooled client. The clients stay usable.
+func (c *PoolClient) ResetConnection() {
+	c.mutex.Lock()
+	clients := append([]*Client(nil), c.clients...)
+	c.mutex.Unlock()
+	for _, client := range clients {
+		client.ResetConnections()
+	}
+}
+
 func (c *PoolClient) Close() error {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()

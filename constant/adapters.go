@@ -151,6 +151,18 @@ type ProxyAdapter interface {
 	Close() error
 }
 
+// ConnectionResetter is implemented by a ProxyAdapter that keeps long-lived
+// connections shared between dials, such as a QUIC connection or a
+// multiplexed session pool.
+//
+// After the local network changes, those connections may still look alive
+// while their path is gone, and new dials would keep reusing them until a
+// timeout. ResetConnection closes them so the next dial starts over on the
+// current network. Unlike Close, the adapter stays usable.
+type ConnectionResetter interface {
+	ResetConnection()
+}
+
 type DelayHistory struct {
 	Time  time.Time `json:"time"`
 	Delay uint16    `json:"delay"`

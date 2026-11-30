@@ -15,6 +15,7 @@ import (
 
 var (
 	ClientClosed       = errors.New("tuic: client closed")
+	NetworkChanged     = errors.New("tuic: network changed")
 	TooManyOpenStreams = errors.New("tuic: too many open streams")
 )
 
@@ -26,6 +27,8 @@ type Client interface {
 	OpenStreams() int64
 	LastVisited() time.Time
 	SetLastVisited(last time.Time)
+	// ResetConnection closes the current QUIC connection and keeps the client usable.
+	ResetConnection()
 	Close()
 }
 

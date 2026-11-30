@@ -251,6 +251,20 @@ func (d *MultiplexDialer) finishCreateLocked() {
 	}
 }
 
+// ResetConnection closes the current mux session. Dial and Maintain open a new one.
+func (d *MultiplexDialer) ResetConnection() {
+	if d == nil {
+		return
+	}
+	d.mu.Lock()
+	client := d.client
+	d.mu.Unlock()
+	if client != nil {
+		_ = client.Close()
+		d.discardClient(client)
+	}
+}
+
 func (d *MultiplexDialer) discardClient(client *MultiplexClient) {
 	if d == nil || client == nil {
 		return

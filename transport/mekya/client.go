@@ -70,6 +70,13 @@ func (c *Client) Dial(ctx context.Context) (net.Conn, error) {
 	return &clientConn{Conn: conn, raw: raw}, nil
 }
 
+// ResetConnection closes the pooled HTTP connections. The client stays usable.
+func (c *Client) ResetConnection() {
+	if rt, ok := c.rt.(*alpnAwareRoundTripper); ok {
+		rt.resetConnections()
+	}
+}
+
 func (c *Client) Close() error {
 	c.once.Do(func() {
 		c.cancel()
@@ -174,6 +181,12 @@ func (r *alpnAwareRoundTripper) Close() error {
 	httputils.CloseTransport(r.h1)
 	httputils.CloseTransport(r.h2)
 	return nil
+}
+
+// resetConnections closes the pooled connections. Unlike Close, the round tripper stays usable.
+func (r *alpnAwareRoundTripper) resetConnections() {
+	httputils.CloseTransport(r.h1)
+	httputils.CloseTransport(r.h2)
 }
 
 func (r *alpnAwareRoundTripper) shouldConnectWithH1(addr string) bool {

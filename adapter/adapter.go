@@ -43,6 +43,13 @@ func (p *Proxy) Adapter() C.ProxyAdapter {
 	return p.ProxyAdapter
 }
 
+// ResetConnection implements C.ConnectionResetter. It does nothing when the adapter keeps no shared connections.
+func (p *Proxy) ResetConnection() {
+	if r, ok := p.ProxyAdapter.(C.ConnectionResetter); ok {
+		r.ResetConnection()
+	}
+}
+
 // AliveForTestUrl implements C.Proxy
 func (p *Proxy) AliveForTestUrl(url string) bool {
 	if state, ok := p.extra.Load(url); ok {

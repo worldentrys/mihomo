@@ -294,6 +294,13 @@ func NewClient(cfg *Config, makeTransport TransportMaker, makeDownloadTransport 
 	return client, nil
 }
 
+// ResetConnection closes the reused transports and keeps the client usable.
+// Without a reuse config every dial has its own transport, and there is nothing to reset.
+func (c *Client) ResetConnection() {
+	_ = c.uploadManager.Close()
+	_ = c.downloadManager.Close()
+}
+
 func (c *Client) Close() error {
 	c.cancel()
 	var errs []error

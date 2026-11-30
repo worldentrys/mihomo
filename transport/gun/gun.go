@@ -411,6 +411,12 @@ func (c *Client) Dial() (net.Conn, error) {
 	return c.getTransport().Dial()
 }
 
+// ResetConnection closes every HTTP/2 transport. Close already leaves the client
+// usable, since getTransport opens a new transport when there is none.
+func (c *Client) ResetConnection() {
+	_ = c.Close()
+}
+
 func (c *Client) Close() error {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()

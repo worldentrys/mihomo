@@ -46,6 +46,26 @@ func (t *PoolClient) ListenPacket(ctx context.Context, metadata *C.Metadata) (ne
 	return N.NewRefPacketConn(pc, t), nil
 }
 
+// ResetConnection closes the QUIC connection of every pooled client. The clients stay usable.
+func (t *PoolClient) ResetConnection() {
+	for _, side := range []struct {
+		clients *list.List[Client]
+		mutex   *sync.Mutex
+	}{{&t.tcpClients, &t.tcpClientsMutex}, {&t.udpClients, &t.udpClientsMutex}} {
+		side.mutex.Lock()
+		var clients []Client
+		for it := side.clients.Front(); it != nil; it = it.Next() {
+			if it.Value != nil {
+				clients = append(clients, it.Value)
+			}
+		}
+		side.mutex.Unlock()
+		for _, client := range clients {
+			client.ResetConnection()
+		}
+	}
+}
+
 func (t *PoolClient) newClient(udp bool) (client Client) {
 	clients := &t.tcpClients
 	clientsMutex := &t.tcpClientsMutex

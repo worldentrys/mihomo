@@ -120,6 +120,11 @@ func (pc *PoolConn) Close() error {
 	return pc.closeErr
 }
 
+// ResetConnection closes every idle connection.
+func (p *Pool) ResetConnection() {
+	p.pool.Clear()
+}
+
 func NewPool(factory func(context.Context) (*Snell, error)) *Pool {
 	p := pool.New[*Snell](
 		func(ctx context.Context) (*Snell, error) {

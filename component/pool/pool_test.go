@@ -71,3 +71,21 @@ func TestPool_MaxAge(t *testing.T) {
 	elm, _ = pool.Get()
 	assert.Equal(t, 1, elm)
 }
+
+func TestPool_Clear(t *testing.T) {
+	g := lg()
+	var evicted []int
+	pool := New[int](g, WithEvict[int](func(item int) {
+		evicted = append(evicted, item)
+	}))
+
+	a, _ := pool.Get()
+	b, _ := pool.Get()
+	pool.Put(a)
+	pool.Put(b)
+	pool.Clear()
+	assert.ElementsMatch(t, []int{a, b}, evicted)
+
+	elm, _ := pool.Get()
+	assert.Equal(t, 2, elm)
+}

@@ -137,6 +137,17 @@ func (c *Client) ListenPacket(ctx context.Context, metadata *C.Metadata) (net.Pa
 	return newAssociation(state, stream, mode), nil
 }
 
+// ResetConnection closes the current QUIC connection. The next dial opens a new one.
+func (c *Client) ResetConnection() {
+	c.mu.Lock()
+	conn := c.conn
+	c.conn = nil
+	c.mu.Unlock()
+	if conn != nil {
+		_ = conn.closeWithError(0, "network changed")
+	}
+}
+
 func (c *Client) Close() error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
