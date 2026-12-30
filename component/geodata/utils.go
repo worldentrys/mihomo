@@ -63,7 +63,10 @@ func Verify(name string) error {
 	}
 }
 
-var loadGeoSiteMatcherListSF = singleflight.Group[[]*router.Domain]{StoreResult: true}
+// The raw domain list is only needed while a matcher is being built and takes far more memory than the
+// matcher itself (about 13 MiB against 1 MiB for "cn"), so it is shared between concurrent loads but not
+// kept. Matchers of the same list with different attributes load the list again.
+var loadGeoSiteMatcherListSF = singleflight.Group[[]*router.Domain]{}
 var loadGeoSiteMatcherSF = singleflight.Group[router.DomainMatcher]{StoreResult: true}
 
 func LoadGeoSiteMatcher(countryCode string) (router.DomainMatcher, error) {
@@ -96,7 +99,7 @@ func LoadGeoSiteMatcher(countryCode string) (router.DomainMatcher, error) {
 	}
 	matcher, err, shared := loadGeoSiteMatcherSF.Do(matcherName, func() (router.DomainMatcher, error) {
 		log.Infoln("Load GeoSite rule: %s", matcherName)
-		domains, err, shared := loadGeoSiteMatcherListSF.Do(listName, func() ([]*router.Domain, error) {
+		domains, err, _ := loadGeoSiteMatcherListSF.Do(listName, func() ([]*router.Domain, error) {
 			geoLoader, err := GetGeoDataLoader(geoLoaderName)
 			if err != nil {
 				return nil, err
@@ -104,9 +107,6 @@ func LoadGeoSiteMatcher(countryCode string) (router.DomainMatcher, error) {
 			return geoLoader.LoadGeoSite(listName)
 		})
 		if err != nil {
-			if !shared {
-				loadGeoSiteMatcherListSF.Forget(listName) // don't store the error result
-			}
 			return nil, err
 		}
 
@@ -193,7 +193,6 @@ func LoadGeoIPMatcher(country string) (router.IPMatcher, error) {
 }
 
 func ClearGeoSiteCache() {
-	loadGeoSiteMatcherListSF.Reset()
 	loadGeoSiteMatcherSF.Reset()
 }
 
